@@ -1,0 +1,20 @@
+{
+  "port": 12527,
+  "interval_seconds": 60,
+  "output_directory": "workshop-test",
+  "github_repo": null,
+  "sources": [],
+  "allowed_origins": ["https://bitburner-official.github.io"],
+  "deployment": {
+    "repository": "MooMF/bitburner-workshop",
+    "ref": "main",
+    "files": [
+      {"source": "workshop.js", "target": "workshop.js"},
+      {"source": "01-neighbours.js", "target": "workshop-01-neighbours.js"},
+      {"source": "02-network.js", "target": "workshop-02-network.js"},
+      {"source": "03-capacity.js", "target": "workshop-03-capacity.js"},
+      {"source": "04-report.js", "target": "workshop-04-report.js"},
+      {"source": "05-sampling.js", "target": "workshop-05-sampling.js"}
+    ]
+  }
+}
