@@ -89,13 +89,14 @@ const LESSONS = [
         commands: [
             "wget " + UPSTREAM + "update.js update.js",
             "run update.js --dry", "run update.js",
-            "run help-network.js", "run startup.js true false", "run check-infection.js"
+            "run upload.js", "run assign-targets.js 0.5 2 true", "run check-infection.js runtime"
         ],
         exercise: [
             "Only fetch update.js if it is not already installed.",
             "The updater installs the full maintained source; browsing it may expose later lessons.",
             "Inspect process.js and its individual worker scripts, then stop tutorial-worker.js first.",
-            "Startup deliberately restarts managed processes. It does not buy servers by default.",
+            "Deployment and reassignment may restart managed workers. These commands do not buy servers or enable optional workloads.",
+            "The full operator reference is available separately if you want to see all features.",
             "Compare a single-target exercise with a managed deployment. 32 GB is a teaching threshold, not a game unlock or a guarantee that all scripts fit."
         ]
     },
@@ -103,11 +104,11 @@ const LESSONS = [
         id: "diagnostics", title: "Measure and improve",
         unlocked: c => c.rootedMoney >= 2 && c.framework,
         goal: "Use observations, structured data and logs to diagnose behaviour before changing code.",
-        commands: ["run check-infection.js runtime", "run info-diagnostic.js", "run help-diagnostics.js", "run logview.js <host>"],
+        commands: ["run check-infection.js runtime", "run info-runtime.js", "run logview.js <host>"],
         exercise: [
             "Compare rooted capacity with the full discovered network; unrooted machines cannot host workers.",
             "Inspect a worker log and identify one bottleneck. Make one change, then compare again.",
-            "The JSON diagnostic is written locally in the game, not transmitted by this command."
+            "The full diagnostic (run info-diagnostic.js) includes later-system fields; use it only if you want the complete picture."
         ]
     },
     {
@@ -146,10 +147,11 @@ const LESSONS = [
         id: "share", title: "Use spare resources",
         unlocked: c => c.factions > 0 && c.framework,
         goal: "Learn reserves and resource sharing; compare one workload against another.",
-        commands: ["run help-share.js", "run check-infection.js share"],
+        commands: ["run help-share.js", "run check-infection.js share", "run startup.js true false"],
         exercise: [
             "Inspect existing resource usage before changing share allocation.",
-            "Compare reserved RAM and the impact of sharing while faction work is active."
+            "Compare reserved RAM and the impact of sharing while faction work is active.",
+            "The full startup command restarts managed work and enables the optional share manager; it does not buy servers by default."
         ]
     },
     {
