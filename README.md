@@ -1,5 +1,7 @@
 # Bitburner Scripts — learn by doing
 
+**Suite v3.0** · [Release notes and migration guide](docs/releases/v3.0.md)
+
 Bitburner is a programming game, and this repository is an ongoing experiment in
 learning software engineering through it. Start with your own small programs;
 build on them as you learn, and use the maintained automation only when you
@@ -134,7 +136,7 @@ are not required to complete the learning exercises.
 <details>
 <summary>Reveal installation, update and operator commands</summary>
 
-The maintained suite is based on Version 2.4, with additional operations under
+Suite v3.0 builds on the Version 2.4 core, with additional operations under
 active validation. It can be installed independently of the tutorial.
 
 ```text
