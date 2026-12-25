@@ -23,7 +23,7 @@ const SCRIPTS=[
   {
     "file": "assign-targets.js",
     "purpose": "Allocate low-RAM targets to worker hosts",
-    "command": "run assign-targets.js 1 2",
+    "command": "run assign-targets.js 1 4 false true 128 8",
     "effect": "starts process.js on selected hosts"
   },
   {
