@@ -1,0 +1,95 @@
+name: Publish requested release
+
+# Maintainers publish by committing docs/releases/request.json to main.
+# The request selects an immutable source commit and a matching release-notes
+# file at docs/releases/<tag>.md in that commit. Updating source or notes alone
+# never publishes a release. A manual rerun is also supported.
+on:
+  push:
+    branches: [main]
+    paths: ['docs/releases/request.json']
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GH_PROMPT_DISABLED: '1'
+    steps:
+      - name: Validate request, tag and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Fetch the request from the exact triggering commit; never execute
+          # code from the repository or a third-party action.
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/${GH_REPO}/contents/docs/releases/request.json?ref=${GITHUB_SHA}" > request.json
+
+          jq -e '
+            type == "object" and
+            (keys | sort == ["latest","prerelease","tag","target","title"]) and
+            (.tag | type == "string" and test("^v[0-9]+\\.[0-9]+(\\.[0-9]+)?$")) and
+            (.target | type == "string" and test("^[a-f0-9]{40}$")) and
+            (.title | type == "string" and length > 0 and length <= 120 and (test("[\\r\\n]") | not)) and
+            (.latest | type == "boolean") and
+            (.prerelease | type == "boolean") and
+            ((.latest and .prerelease) | not)
+          ' request.json >/dev/null
+
+          tag=$(jq -r .tag request.json)
+          target=$(jq -r .target request.json)
+          title=$(jq -r .title request.json)
+          latest=$(jq -r .latest request.json)
+          prerelease=$(jq -r .prerelease request.json)
+          notes_path="docs/releases/${tag}.md"
+
+          # Refuse a target outside the triggering main history.
+          status=$(gh api "repos/${GH_REPO}/compare/${target}...${GITHUB_SHA}" --jq .status)
+          if [[ "$status" != ahead && "$status" != identical ]]; then
+            echo "Release target must be an ancestor of the triggering main commit." >&2
+            exit 1
+          fi
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/${GH_REPO}/contents/${notes_path}?ref=${target}" > release-notes.md
+          test -s release-notes.md
+
+          # Establish the exact lightweight tag. An existing mismatched or
+          # annotated tag is never moved or overwritten.
+          ref="refs/tags/${tag}"
+          existing=$(gh api "repos/${GH_REPO}/git/matching-refs/tags/${tag}" | \
+            jq -c --arg ref "$ref" '[.[] | select(.ref == $ref)] | first // null')
+          if [[ "$existing" == null ]]; then
+            gh api --method POST "repos/${GH_REPO}/git/refs" -f "ref=$ref" -f "sha=$target" >/dev/null
+          else
+            if ! jq -e --arg sha "$target" '.object.type == "commit" and .object.sha == $sha' <<< "$existing" >/dev/null; then
+              echo "Existing tag does not match the requested commit; refusing to move it." >&2
+              exit 1
+            fi
+          fi
+
+          # A rerun after success is harmless. Drafts or differing metadata
+          # must be reviewed manually, not silently overwritten.
+          if gh release view "$tag" --repo "$GH_REPO" --json name,isDraft,isPrerelease,url > existing-release.json 2>/dev/null; then
+            jq -e --arg title "$title" --argjson prerelease "$prerelease" \
+              '.name == $title and .isDraft == false and .isPrerelease == $prerelease' existing-release.json >/dev/null
+            echo "Release already exists: $(jq -r .url existing-release.json)"
+            exit 0
+          fi
+
+          # The tag is already pinned; --verify-tag prevents accidental tag creation.
+          gh release create "$tag" --repo "$GH_REPO" --verify-tag \
+            --title "$title" --notes-file release-notes.md \
+            --latest="$latest" --prerelease="$prerelease"
+          gh release view "$tag" --repo "$GH_REPO" --json url,tagName,isDraft,isPrerelease
