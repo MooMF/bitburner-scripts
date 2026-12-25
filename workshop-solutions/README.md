@@ -7,13 +7,14 @@ the normal operational updater does not install them.
 
 | Exercise | Approach | Remaining design consideration |
 |---|---|---|
-| 01 | Unique host set within the original scope | Scope still limited to two hops |
-| 02 | Queue and visited set | A changing network may require a fresh scan |
-| 03 | Capacity-weighted utilisation | Only describes the defined sample fleet |
-| 04 | Encode BigInt as decimal strings | Consumers need a schema to recover types |
-| 05 | Cache capacity for a bounded observation window | Invalidate cache if server capacity changes |
+| [01](01-neighbours.md) | Unique host set within the original scope | Scope still limited to two hops |
+| [02](02-network.md) | Queue and visited set | A changing network may require a fresh scan |
+| [03](03-capacity.md) | Capacity-weighted utilisation | Only describes the defined sample fleet |
+| [04](04-report.md) | Encode BigInt as decimal strings | Consumers need a schema to recover types |
+| [05](05-sampling.md) | Cache capacity for a bounded observation window | Invalidate cache if server capacity changes |
 
-These are illustrative solutions, not globally optimal implementations.
+Each linked walkthrough explains the cause, a possible fix, how to verify it, and
+what to improve next. These are illustrative solutions, not globally optimal implementations.
 Run them under different game conditions and try to improve them. Tested
 against mock fixtures; live-game validation remains to be done.
 
