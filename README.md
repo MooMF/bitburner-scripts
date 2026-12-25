@@ -1,55 +1,178 @@
-# Bitburner Scripts
+# Bitburner Scripts — learn by doing
 
-This is basically an experiment.
+Bitburner is a programming game, and this repository is an ongoing experiment in
+learning software engineering through it. Start with your own small programs;
+build on them as you learn, and use the maintained automation only when you
+understand what it is doing.
 
-I have around 25+ years of software development experience, and with the ever closer AI revolution coming, I decided to use Bitburner as a vehicle to experiment with AI prompting for code generation.
+I wrote the original bare-bones scripts and then collaborated with an AI to
+iterate on them. This is not intended to be perfect code or a demonstration of
+my programming skill. Please experiment, critique it and improve it.
 
-## Why Bitburner?
+**Spoiler policy:** this page covers the basics. The in-game tutorial reveals
+lessons as their prerequisites become available. The full source and operational
+reference necessarily contain later-game information; explore them by choice.
 
-Bitburner makes a useful sandbox for this because it uses vanilla JavaScript alongside a well-defined API. That gives AI-generated code a relatively constrained environment in which it can be designed, tested, diagnosed, and iterated.
+## 1. Your first program
 
-## Did I write any of the code?
-
-Yes.
-
-I wrote the original bare-bones versions of what I considered the core subset of scripts, then passed them into GPT and let her rip.
-
-Over time, the scripts have been refined, split into more focused components, and extended with diagnostic tooling intended to provide actionable feedback both to the player and back to the AI.
-
-The core suite is **Version 2.4**, with additional base-game operations under active validation.
-
-It includes:
-
-- automated startup and recovery;
-- network deployment and rooting;
-- remote target assignment;
-- persistent weaken/grow/hack management;
-- purchased-server management;
-- controlled spare-RAM `share()` use;
-- operational dashboards and diagnostics;
-- coding-contract discovery, triage and solving;
-- critical backdoor/progression tracking.
-
-## Documentation
-
-Quick start:
+In the game's Terminal on `home`, type:
 
 ```text
-STARTUP_v2_4.md
+nano tutorial-first.js
 ```
 
-Full architecture and operating manual:
+In the script editor, paste:
+
+```js
+export async function main(ns) {
+    const name = String(ns.args[0] ?? "world");
+    ns.tprint("Hello, " + name);
+}
+```
+
+Save the file, return to the Terminal and try:
 
 ```text
-Bitburner_Script_Suite_v2_4_Manual.txt
+run tutorial-first.js
+run tutorial-first.js Ada
 ```
+
+What changed? Try editing the message. You have just used a function, a variable,
+an argument and output.
+
+## 2. Inspect a target and write a loop
+
+Use `scan` on home to discover nearby machines. Connect to a nearby money server
+and use `analyze` to inspect its requirements. Choose one with no required open
+ports and a hacking level you meet, use `nuke` to gain access, then return to
+`home`. Root access and hacking level are separate requirements.
+
+Create another file: `nano tutorial-worker.js`. Paste:
+
+```js
+export async function main(ns) {
+    const target = String(ns.args[0] ?? "");
+    if (!target || !ns.serverExists(target) || !ns.hasRootAccess(target) ||
+        ns.getHackingLevel() < ns.getServerRequiredHackingLevel(target) ||
+        ns.getServerMaxMoney(target) <= 0) {
+        ns.tprint("Choose a rooted, hackable money server.");
+        return;
+    }
+
+    const min = ns.getServerMinSecurityLevel(target);
+    const max = ns.getServerMaxMoney(target);
+
+    while (true) {
+        if (ns.getServerSecurityLevel(target) > min + 5) await ns.weaken(target);
+        else if (ns.getServerMoneyAvailable(target) < max * 0.75) await ns.grow(target);
+        else await ns.hack(target);
+    }
+}
+```
+
+Save and return to the Terminal:
+
+```text
+run tutorial-worker.js <target>
+ps
+```
+
+Replace `<target>` with the actual server you inspected. Use the script log to
+see how the three decisions change its state. Try changing one threshold.
+Stop your worker with `kill <pid>`, replacing the placeholder with its process ID,
+before moving to managed deployment.
+
+This is deliberately simple, not a profit-maximising solution.
+
+## 3. Continue with the in-game tutorial
+
+Download only the tutorial entry point (no need to install the full suite yet):
+
+```text
+home
+wget https://raw.githubusercontent.com/MooMF/bitburner-scripts/main/bitburnerFiles/help.js help.js
+run help.js
+```
+
+`help.js` is self-contained. It lists currently available lessons and recommends
+the next unfinished exercise. After completing an exercise, mark it off yourself:
+
+```text
+run help.js --done hello
+run help.js --done access
+run help.js --done worker
+run help.js
+```
+
+Only mark the exercises you've done. Read any available lesson using the ID
+shown by `run help.js`:
+
+```text
+run help.js --lesson <id>
+```
+
+To receive an in-game notification when a new lesson becomes available:
+
+```text
+run help.js --watch
+```
+
+This optional process checks every 30 seconds, remembers milestones and does not
+perform gameplay actions. The first run establishes a quiet baseline; later
+new unlocks generate a toast and terminal message. It uses some home RAM.
+Stop it by PID, or restart it after an augmentation/reload if necessary.
+Set `--interval 60` for less frequent checks. Learning completion is
+self-assessed; game capabilities are detected separately. Progress is stored
+in `/data/tutorial/progress.json` on home, not in Git.
+
+When you encounter the deployment lesson, the tutorial will guide you from
+individual scripts to the maintained framework. Advanced operational commands
+are not required to complete the learning exercises.
+
+## Optional: full framework and reference (contains spoilers)
+
+<details>
+<summary>Reveal installation, update and operator commands</summary>
+
+The maintained suite is based on Version 2.4, with additional operations under
+active validation. It can be installed independently of the tutorial.
+
+```text
+home
+wget https://raw.githubusercontent.com/MooMF/bitburner-scripts/main/bitburnerFiles/update.js update.js
+run update.js --dry
+run update.js
+```
+
+The updater pulls this upstream repository's tracked JavaScript from a fixed
+commit, verifies Git blob hashes and replaces only changed/new scripts. It
+backs up local originals, preserves runtime data and leaves unrelated scripts
+alone. It neither executes the downloaded scripts nor restarts the game.
+
+For subsequent updates use `run update.js`; `run update.js --rollback` restores
+the previous local scripts without altering Git history. Forks should review
+the upstream repository setting in the updater and tutorial before use.
+
+Once you're ready for the full framework, consult the
+[current operator quick start](STARTUP_v2_4.md) and
+[complete command reference](docs/HELP_COMMANDS.md), or deliberately opt in:
+
+```text
+run help.js --all
+```
+
+The [historical v2.4 architecture manual](Bitburner_Script_Suite_v2_4_Manual.txt)
+and [dependency diagram](docs/SCRIPT_DEPENDENCIES.md) describe the internals;
+consult the current command reference for changed interfaces.
+
+</details>
 
 ## Development approach
 
 GitHub is the source of truth. Bitburner is the live integration/test environment,
 and the local checkout hosts optional infrastructure. Commit source changes,
-deploy them into the game, then validate using diagnostics. A main-branch commit
-may still need live-game validation.
+deploy into the game and validate using diagnostics. A main-branch commit may
+still need live-game validation.
 
 | Location | Responsibility |
 |---|---|
@@ -57,38 +180,12 @@ may still need live-game validation.
 | `tools/` | Optional local infrastructure, not installed in the game |
 | Local or private storage | Generated reports, configuration and runtime state |
 
-**Contributor convention:** keep the project generic and usable by any player or
-clone. Expose environment-specific choices through configuration, document
-dependencies, commands, defaults and testing status, and never include personal
-machine paths, credentials, private repository names or telemetry in public
-source. Generated game data is excluded through `.gitignore`.
-
-## Install and update game scripts
-
-On `home` in Bitburner's terminal:
-
-```text
-wget https://raw.githubusercontent.com/MooMF/bitburner-scripts/main/bitburnerFiles/update.js update.js
-run update.js --dry
-run update.js
-```
-
-The updater downloads this upstream repository's tracked JavaScript from a fixed
-commit, checks Git blob hashes, installs changed/new files and retains a local
-backup. It leaves runtime data and unrelated scripts alone. For forks, review
-the repository setting in `update.js` before using it.
-
-For future updates use `run update.js`; use `run update.js --rollback` to restore
-the previous local scripts (Git history stays unchanged).
-
-Start or redeploy the framework when ready:
-
-```text
-run startup.js true false
-run help-network.js
-```
-
-No game restart is required for new files.
+**Contributor convention:** keep the project generic, configuration-driven and
+self-explaining. Document dependencies, defaults, usage and testing status.
+Keep beginner guidance spoiler-light; separate optional advanced references and
+gate new tutorial lessons on observed capabilities or explicit opt-in. Never
+include personal paths, credentials, private repository names or generated
+telemetry in the public source.
 
 ## Optional: read-only diagnostic bridge
 
@@ -139,38 +236,4 @@ operation. Grant any external analysis tool access separately if desired.
 The updater, bridge and private diagnostic handoff have been validated in a live
 Bitburner session.
 
-## What this repository is
-
-This is not intended as an example of perfect code, nor as a demonstration of my coding skill.
-
-It is an experiment in using an AI as a development collaborator inside a bounded software system.
-
-I invite people to read the code, critique it, experiment with it, and improve the script library.
-
 +MooMF
-
-## Extended base-game operations
-
-The contract library now covers all 30 known contract types, with fixture and
-in-game dummy-contract test harnesses. **Real contract submission is opt-in**:
-`solve-contracts.js --dry` computes without submitting; `--live` attempts.
-
-Stock reporting is available through `manager-console.js marketing` (alias
-`market`). The existing startup command accepts `--marketing`, which selects
-the detailed market console but does not activate live trading.
-
-See [Base-game operations](docs/BASE_GAME_OPERATIONS.md) and
-[Darknet swarm proposal](docs/DARKNET_SWARM_DESIGN.md).
-
-## Script dependency audit and in-game help
-
-The management console now runs directly in `check-infection.js`.
-`manager-console.js` remains a backwards-compatible command alias.
-
-Run `help-market.js`, `help-contracts.js`, `help-network.js`,
-`help-servers.js`, `help-share.js`, `help-diagnostics.js`,
-`help-progression.js`, or `help-darknet.js` to inspect usage inside the game.
-
-- [Dependency diagram](docs/SCRIPT_DEPENDENCIES.md)
-- [Static script sweep / legacy candidates](docs/LEGACY_SCRIPT_AUDIT.md)
-- [Help command index](docs/HELP_COMMANDS.md)
