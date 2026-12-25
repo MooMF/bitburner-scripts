@@ -1,6 +1,15 @@
 Bitburner Script Suite Manual - Version 2.4
 ================================================
 
+HISTORICAL REFERENCE — CONTAINS SPOILERS
+--------------------------------------
+This is the original v2.4 architecture manual, retained to explain the design.
+For current commands, deployment, tutorial and safety defaults, begin with
+README.md, STARTUP_v2_4.md and docs/HELP_COMMANDS.md instead.
+Some commands, aliases, solver coverage and workflow statements below are historical.
+Current check-infection.js is the canonical console, manager-console.js forwards to it.
+Current solve-contracts.js defaults to dry-run; live submission requires --live.
+
 Purpose
 -------
 This document describes the tested Bitburner v2.4 automation suite maintained
@@ -787,7 +796,7 @@ environment.
 
 Local working repository:
 
-    C:\Users\Jim\Documents\bitburnerScripts
+    <path-to-local-clone>
 
 Remote repository:
 
