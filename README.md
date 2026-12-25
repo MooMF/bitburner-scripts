@@ -15,6 +15,16 @@ my programming skill. Please experiment, critique it and improve it.
 lessons as their prerequisites become available. The full source and operational
 reference necessarily contain later-game information; explore them by choice.
 
+## Looking for hands-on challenges?
+
+The independent [Bitburner Workshop](https://github.com/MooMF/bitburner-workshop)
+turns real problems encountered while developing this suite into small, runnable
+investigations. Its deliberately imperfect scripts contain observable bugs or
+inefficiencies, with success criteria and progressive hints. Start there if you
+want to discover the fixes yourself. This repository remains the evolving
+operational reference; workshop example fixes are separate from the in-game
+updater and linked only from the workshop's spoiler section.
+
 ## 1. Your first program
 
 In the game's Terminal on `home`, type:
