@@ -28,7 +28,7 @@ not a claim to know everything the player has personally discovered. Unlock
 thresholds are teaching choices, not all formal game prerequisites.
 
 Tutorial visibility, progress and notification behavior are covered by offline
-mock tests (\`node tests/tutorial-help.test.mjs\` from the repository root). The tutorial
+mock tests (`node tests/tutorial-help.test.mjs` from the repository root). The tutorial
 index and watcher startup, updater, and local/private diagnostic bridge were
 validated in a live game. An actual new-milestone toast still needs live validation.
 
