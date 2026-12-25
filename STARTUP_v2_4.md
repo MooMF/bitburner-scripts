@@ -5,7 +5,10 @@ The filename is retained for existing bookmarks and links.
 **Contains spoilers.** New learners should start with [Bitburner Workshop](https://github.com/MooMF/bitburner-workshop).
 This is an operating guide for the installed full suite; `run help.js` is an optional orientation.
 See [complete command reference](docs/HELP_COMMANDS.md) for topic help, effects
-and optional systems. The older architecture manual is historical.
+and optional systems. The [current full manual](MANUAL.md) covers every script;
+[architecture](ARCHITECTURE.md) explains the existing approach and
+[troubleshooting](TROUBLESHOOTING.md) describes operating and recovery checks.
+The older versioned architecture manual is historical.
 
 ## Bootstrapping, updating, and learning
 
@@ -90,7 +93,7 @@ run info-diagnostic.js
 ```
 
 This writes `/data/manager/ai-diagnostic.json`. The optional bridge described in
-[README](README.md#optional-remote-api-bridge) exports a configured
+[infrastructure guide](INFRASTRUCTURE.md) exports a configured
 snapshot; rerun the diagnostic when you want fresh data.
 
 ## Purchased/cloud servers
