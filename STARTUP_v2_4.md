@@ -1,393 +1,186 @@
-# Bitburner Script Suite v2.4 - Quick Start
+# Operator quick start — v2.4 family and current additions
 
-This is the short operating guide. For the full explanation, see:
+**Contains spoilers.** New players should follow the [README tutorial](README.md)
+and `run help.js` instead. This is an operating guide for the installed full suite.
+See [complete command reference](docs/HELP_COMMANDS.md) for topic help, effects
+and optional systems. The older architecture manual is historical.
+
+## Bootstrapping, updating, and learning
+
+From home in Bitburner:
 
 ```text
-Bitburner_Script_Suite_v2_4_Manual.txt
+wget https://raw.githubusercontent.com/MooMF/bitburner-scripts/main/bitburnerFiles/update.js update.js
+run update.js --dry
+run update.js
+run help.js
 ```
 
-## Normal startup
+Only bootstrap `update.js` once. Future installs are `run update.js`; if necessary
+restore the prior local version with `run update.js --rollback`. No game restart
+is needed. Rerun startup when ready to replace running managed workers.
+Tutorial alerts are opt-in: `run help.js --watch`.
 
-After an augmentation, reload, or manual reset:
+## Normal full startup
+
+After a reset or to clean/redeploy managed workers:
 
 ```text
 run startup.js true false
 ```
 
-Current tested `startup.js` defaults:
+The command cleans managed and sharing processes, optionally buys/upgrades
+servers, deploys, assigns remote targets, enables controlled spare-RAM sharing
+by default and opens the unified console. It does not buy servers by default.
+A new learner can instead deploy core workers with `run upload.js` and
+`run assign-targets.js 0.5 2 true`.
+
+Full positional signature and current defaults, from `startup.js`:
+
+| Position | Argument | Default |
+|---|---|---|
+| 1 | clean | true |
+| 2 | buyServers | false |
+| 3 | buySpendRatio | 0.75 |
+| 4 | assignMinRam | 0.5 |
+| 5 | assignPerHost | 2 |
+| 6 | assignAllowMoneyHosts | true |
+| 7 | startRent | true |
+| 8 | rentMaxSharePct | 60 |
+| 9 | rentReserveGb | 0.5 |
+| 10 | rentIncludeHome | false |
+| 11 | rentLoopMs | 10000 |
+| 12 | consoleMode | overview |
+
+Example with no server purchases and no share manager:
 
 ```text
-clean                 = true
-buyServers            = false
-buySpendRatio         = 0.75
-assignMinRam          = 0.5
-assignPerHost         = 2
-assignAllowMoneyHosts = true
-startRent             = true
-rentMaxSharePct       = 60
-rentReserveGb         = 0.5
-rentIncludeHome       = false
-rentLoopMs            = 10000
+run startup.js true false 0.75 0.5 2 true false
 ```
 
-Startup performs the normal sequence:
+After changing capacity or assignments, check the console. Startup's current
+arguments are hard-coded defaults unless explicitly overridden;
+`run info-startup-config.js` produces diagnostic recommendations, not an
+automatic change to startup.
 
-1. clean managed money scripts;
-2. clean the share/rent layer;
-3. optionally buy/upgrade servers;
-4. deploy current scripts from `home`;
-5. assign remote managers;
-6. start controlled spare-RAM sharing;
-7. open the management console through `check-infection.js`.
+## Console
 
-## Main dashboard
-
-Compatibility entry point:
+`check-infection.js` is the canonical implementation; `manager-console.js` is
+a backward-compatible alias. Examples:
 
 ```text
 run check-infection.js
+run check-infection.js runtime
+run check-infection.js security
+run check-infection.js money
+run check-infection.js payouts
+run check-infection.js share
+run check-infection.js xp
+run check-infection.js actions
+run check-infection.js server <name>
+run logview.js <host>
 ```
 
-Direct entry point:
+Generate a diagnostic for external analysis:
 
 ```text
-run manager-console.js
+run info-diagnostic.js
 ```
 
-Useful views:
-
-```text
-run manager-console.js overview
-run manager-console.js runtime
-run manager-console.js money
-run manager-console.js security
-run manager-console.js payouts
-run manager-console.js share
-run manager-console.js actions
-run manager-console.js server 4sigma
-```
+This writes `/data/manager/ai-diagnostic.json`. The optional bridge described in
+[README](README.md#optional-read-only-diagnostic-bridge) exports a configured
+snapshot; rerun the diagnostic when you want fresh data.
 
 ## Purchased/cloud servers
 
-Spend 40% of current home cash:
+Preview a plan without buying:
+
+```text
+run buy-servers.js 0.4 pserv- true
+```
+
+Spend using a 40% budget:
 
 ```text
 run buy-servers.js 0.4
-```
-
-Dry-run an explicit plan:
-
-```text
-run buy-servers.js 0.5 pserv- true
-```
-
-After capacity changes:
-
-```text
 run startup.js true false
 ```
 
-Or buy as part of startup:
+Or perform purchase and redeployment in one intentional command:
+`run startup.js true true 0.4`. The owned-server registry is
+`/data/purchased-servers.json`; runtime detection is API-first with registry
+fallback (not a naming prefix).
 
-```text
-run startup.js true true 0.4
-```
+## Remote assignment and sharing
 
-`buy-servers.js` records bought/cloud ownership in:
-
-```text
-/data/purchased-servers.json
-```
-
-Detection is API-first with registry fallback; the suite does not rely on a naming prefix to identify owned servers.
-
-## Remote target assignment
-
-Normal startup passes its own first three assignment settings. For direct use, the current tested `assign-targets.js` defaults are:
-
-```text
-minWorkerRam             = 1
-maxAssignmentsPerHost    = 4
-allowMoneyHosts          = false
-forceRemoteSmallTargets  = true
-localRamThreshold        = 128
-reserveGb                = 8
-```
-
-Explicit recommended direct command:
+Direct assignment defaults are different from those supplied by startup:
 
 ```text
 run assign-targets.js 1 4 false true 128 8
 ```
 
-## Share/rent spare RAM
+In order: minWorkerRam, maxAssignmentsPerHost, allowMoneyHosts,
+forceRemoteSmallTargets, localRamThreshold, reserveGb. The command stops and
+reassigns previous remote managers; adjust for current RAM and targets.
 
-Normal startup starts this automatically.
-
-Manual form:
-
-```text
-run rent-capacity.js <maxSharePct> <reserveGb> <includeHome> <loopMs>
-```
-
-Startup currently invokes it with:
+Sharing arguments, in order: maximum share percent, reserve GB, include home,
+loop milliseconds.
 
 ```text
-60 0.5 false 10000
-```
-
-## Manual redeploy sequence
-
-```text
-run clean.js managed
-run clean.js share
-run upload.js
-run assign-targets.js 1 4 false true 128 8
 run rent-capacity.js 60 0.5 false 10000
-run check-infection.js
+run clean.js share
 ```
 
-## Coding contracts
+Use the latter only when intentionally stopping the sharing workload.
+`run clean.js managed` and `run clean.js workers` also interrupt their targeted
+processes; `run clean.js all` is a broader framework cleanup.
 
-The v2.4 contract pipeline is:
+## Optional operations
 
-```text
-info-contracts.js
-    -> /data/manager/contracts.json
+### Coding contracts
 
-info-contract-triage.js
-    -> /data/manager/contracts-triage.json
-
-solve-contracts.js
-    -> /data/manager/contracts-solve-results.json
-```
-
-Safe sequence:
+Review before submissions:
 
 ```text
-run info-contracts.js silent
-run info-contract-triage.js silent
+run info-contracts.js
+run info-contract-triage.js
+run test-contract-fixtures.js
+run test-contract-dummies.js 3
 run solve-contracts.js --dry
 ```
 
-If the dry run looks correct:
+Fixture and dummy tests do not submit real discovered contracts. Only use
+`run solve-contracts.js --live` when ready to submit answers; filters include
+`--type`, `--server` and `--file`. After a reset, rerun inventory and triage
+rather than acting on stale handles.
+
+### Market
 
 ```text
-run solve-contracts.js
+run check-infection.js marketing
+run startup.js --marketing
+run stock-trader.js
 ```
 
-Useful filters:
+The named startup flag only chooses the detailed console view. Trading defaults
+to dry-run; actual orders require `--live`, continuous orders require
+`--live --loop`. Inspect `run help-market.js` and API access first.
 
-```text
-run solve-contracts.js --type prime --dry
-run solve-contracts.js --type encryption --dry
-run solve-contracts.js --type stock --dry
-```
-
-Current implemented solvers:
-
-```text
-Find Largest Prime Factor
-Encryption I: Caesar Cipher
-Encryption II: Vigenère Cipher
-Algorithmic Stock Trader I
-Algorithmic Stock Trader II
-Algorithmic Stock Trader III
-Algorithmic Stock Trader IV
-```
-
-### After an augmentation
-
-Generated contract reports can survive while their `.cct` handles no longer exist. Clear them before building the new queue:
-
-```text
-rm /data/manager/contracts.json
-rm /data/manager/contracts-triage.json
-rm /data/manager/contracts-solve-results.json
-
-run info-contracts.js silent
-run info-contract-triage.js silent
-run solve-contracts.js --dry
-```
-
-`solve-contracts.js` prefers `contracts-triage.json` over `contracts.json`, so a stale triage file can cause:
-
-```text
-Contract file no longer exists on source server.
-```
-
-## Backdoor checker
-
-Current tested v2.4 commands:
-
-```text
-run backdoor-check.js
-run backdoor-check.js status
-run backdoor-check.js routes
-run backdoor-check.js auto
-run backdoor-check.js auto --world
-```
-
-Current behaviour:
-
-- scans the live network on each run;
-- reports all eligible rooted, hack-ready, unbackdoored non-owned servers;
-- skips `home`, `darkweb`, purchased servers and known purchased naming patterns;
-- prioritises notable faction/progression servers in the report;
-- detects `AutoLink.exe`;
-- prints pasteable terminal routes;
-- excludes `w0r1d_d43m0n` unless `--world` is supplied;
-- contains Singularity auto-install support when that API is available.
-
-On the current BN1 run Singularity is unavailable, so use the printed manual route and finish with:
-
-```text
-backdoor
-```
-
-A future critical-only filter is a proposed change, not part of the tested v2.4 release.
-
-## Player/progression diagnostics
+### Progression
 
 ```text
 run info-player.js
-run info-player.js full
+run backdoor-check.js status
+run backdoor-check.js routes
 ```
 
-Writes:
+Use topic help for optional commands and discoverability. The player's available
+APIs govern what is possible. Planned systems are not activated by startup.
 
-```text
-/data/manager/player.json
-```
+## Source-control policy
 
-## XP farming
-
-`xp-farm.js` is available as a specialist hacking-XP tool. It is not part of normal startup.
-
-## Inspect one problem server
-
-```text
-run manager-console.js server <serverName>
-run logview.js <hostName>
-```
-
-## What good looks like
-
-A healthy system should trend toward:
-
-```text
-rooted servers       = total reachable servers
-managed targets      = rooted money targets
-payload missing      = 0
-restart required     = false
-money percentage     = rising
-security excess      = falling
-hack-ready targets   = eventually > 0
-share manager        = using genuinely spare RAM
-```
-
-Immediately after startup it is normal to see mostly weaken/grow work and little or no hacking.
-
-## Common fixes
-
-Deployment/capacity changed:
-
-```text
-run startup.js true false
-```
-
-Rooted targets unmanaged:
-
-```text
-run assign-targets.js 1 4 false true 128 8
-```
-
-Share layer stale:
-
-```text
-run clean.js share
-run startup.js true false
-```
-
-Contract handles stale:
-
-```text
-rm /data/manager/contracts.json
-rm /data/manager/contracts-triage.json
-rm /data/manager/contracts-solve-results.json
-run info-contracts.js silent
-run info-contract-triage.js silent
-run solve-contracts.js --dry
-```
-
-## Git/source-control policy
-
-The repository contains maintained source and documentation, not generated runtime state.
-
-Ignored generated areas include:
-
-```text
-bitburnerFiles/catalog/
-bitburnerFiles/data/
-bitburnerFiles/found/
-bitburnerFiles/scripts/
-```
-
-Generated state patterns are also ignored, including catalogue files, process state, restart markers, session gains, purchased-server runtime registry, and infection-version markers.
-
-## Development workflow
-
-GitHub is authoritative source; Bitburner is the live test environment.
-The optional local checkout hosts infrastructure, not a separate source of truth.
-
-1. Commit reviewed changes to the repository.
-2. Preview the deployment with `run update.js --dry`.
-3. Install with `run update.js` and redeploy if required.
-4. Validate in the game and generate current diagnostics.
-5. Fix any issues in the repository and repeat.
-
-See [README.md](README.md#install-and-update-game-scripts) for bootstrapping the
-updater and [the optional bridge](README.md#optional-read-only-diagnostic-bridge)
-for external tooling. Each clone can use its own local configuration and private
-telemetry destination.
-
-## Extended operations (post-v2.4)
-
-Test the contract algorithms before live attempts:
-
-```text
-run test-contract-fixtures.js
-run test-contract-dummies.js 3
-run info-contracts.js
-run info-contract-triage.js
-run solve-contracts.js --dry
-run solve-contracts.js --live
-```
-
-View detailed stocks (read-only):
-
-```text
-run manager-console.js marketing
-run startup.js --marketing
-```
-
-`--marketing` keeps the normal startup defaults and selects the market view;
-it does not start stock trading. See `docs/BASE_GAME_OPERATIONS.md` for details.
-
-
-## Script help and console consolidation
-
-```text
-run check-infection.js
-run check-infection.js marketing
-run manager-console.js marketing    # legacy alias
-run help-diagnostics.js
-run help-network.js
-run help-market.js
-run help-contracts.js
-```
-
-The full management console now lives in `check-infection.js`. The
-`manager-console.js` command forwards to it for compatibility, without a
-second implementation of the reporting logic. See docs/HELP_COMMANDS.md and
-docs/SCRIPT_DEPENDENCIES.md for the in-game help menu and dependency diagram.
+GitHub is authoritative; the game is a live integration test environment,
+and the local checkout hosts infrastructure. Commit reviewed changes, install
+with the updater, then validate and iterate. Do not commit personal config,
+generated game state, or private telemetry. See [README](README.md) for the
+tutorial and contributor policy.
