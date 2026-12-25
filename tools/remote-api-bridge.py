@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Read-only Bitburner Remote API bridge (Python 3.10+).
 
-Install: python -m pip install "websockets>=15,<17"
-Setup:   python tools/remote-api-bridge.py --init
-Run:     python tools/remote-api-bridge.py
+Install: create a dedicated Python virtual environment and install
+         "websockets>=15,<17" inside it (see README.md, optional bridge).
+Setup:   <venv-python> tools/remote-api-bridge.py --init
+Run:     <venv-python> tools/remote-api-bridge.py
 Game:    Options > Remote API > hostname 127.0.0.1, configured port > Connect
 
 Config lives outside the source checkout by default. Change its sources list
