@@ -9,7 +9,7 @@ This repository contains the evolving operational script suite for [Bitburner](h
 
 ## Suite v3.0
 
-[Release notes and migration guide](docs/releases/v3.0.md) · [Operator quick start](STARTUP_v2_4.md) · [Command reference](docs/HELP_COMMANDS.md)
+[Release notes and migration guide](docs/releases/v3.0.md) · [Operator quick start](QUICKSTART.md) · [Full manual](MANUAL.md) · [Command reference](docs/HELP_COMMANDS.md)
 
 The suite is a collection of Netscript tools for coordinating workloads, managing
 available game resources, monitoring progress and inspecting game state. It
@@ -48,7 +48,7 @@ run startup.js true false
 ```
 
 This replaces managed processes and enables the default spare-RAM sharing
-manager. Read the [operator quick start](STARTUP_v2_4.md) for configurable
+manager. Read the [operator quick start](QUICKSTART.md) for configurable
 arguments and effects before running it.
 
 Monitor and inspect:
@@ -75,7 +75,12 @@ starting point for learning programming.
 | Location | Responsibility |
 |---|---|
 | [`bitburnerFiles/`](bitburnerFiles/) | Executable in-game scripts |
-| [`STARTUP_v2_4.md`](STARTUP_v2_4.md) | Current operational quick start; filename retained for compatibility |
+| [`QUICKSTART.md`](QUICKSTART.md) | Install, operate, monitor and update |
+| [`MANUAL.md`](MANUAL.md) | Every current script: usage, parameters, purpose, approach and effects |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Current architecture, algorithms, pseudocode, data flow and design rationale |
+| [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Expected behavior, diagnostics and recovery |
+| [`INFRASTRUCTURE.md`](INFRASTRUCTURE.md) | Reproducible optional local bridge and test environments |
+| [`STARTUP_v2_4.md`](STARTUP_v2_4.md) | Extended operator reference; filename retained for compatibility |
 | [`docs/HELP_COMMANDS.md`](docs/HELP_COMMANDS.md) | Full command reference and topic help |
 | [`docs/SCRIPT_DEPENDENCIES.md`](docs/SCRIPT_DEPENDENCIES.md) | Script architecture and dependency diagram |
 | [`docs/releases/`](docs/releases/) | Release notes |
@@ -83,7 +88,7 @@ starting point for learning programming.
 | [`workshop-solutions/`](workshop-solutions/) | **Workshop answer spoilers:** isolated reference fixes and explanations, never installed by the normal updater |
 
 The [v2.4 architecture manual](Bitburner_Script_Suite_v2_4_Manual.txt) is retained
-for historical context; use the current command reference for changed interfaces.
+for historical context, alongside the [v2.3 manual at its original tag](https://github.com/MooMF/bitburner-scripts/blob/v2.3/Bitburner_Script_Suite_v2_3_Manual.txt). Use the current manual for active interfaces.
 
 ## Development approach
 
@@ -104,58 +109,14 @@ and hints there; store worked answers separately under
 
 ## Optional: Remote API bridge
 
-The bridge exports selected game files for external tooling or AI-assisted
-analysis. By default it is read-only and does not run scripts or change the game.
-Generate a fresh report
-with `run info-diagnostic.js` in the game; the bridge polls the existing file.
+The bridge exports configured game files for external tooling. By default it
+is read-only, uses a local loopback connection, and does not run scripts or
+change the game. The optional infrastructure can be rebuilt from this repository;
+no local checkout is required for the ordinary in-game suite.
 
-Clone this repository locally (or use an existing checkout), and run the
-following from its root. Use a dedicated Python virtual environment to avoid
-dependency conflicts (Python 3.10+).
-
-**Windows (PowerShell):**
-
-```powershell
-python -m venv "$HOME/.bitburner-bridge/venv"
-& "$HOME/.bitburner-bridge/venv/Scripts/python.exe" -m pip install "websockets>=15,<17"
-& "$HOME/.bitburner-bridge/venv/Scripts/python.exe" tools/remote-api-bridge.py --init
-& "$HOME/.bitburner-bridge/venv/Scripts/python.exe" tools/remote-api-bridge.py
-```
-
-**Linux/macOS:**
-
-```sh
-python3 -m venv "$HOME/.bitburner-bridge/venv"
-"$HOME/.bitburner-bridge/venv/bin/python" -m pip install "websockets>=15,<17"
-"$HOME/.bitburner-bridge/venv/bin/python" tools/remote-api-bridge.py --init
-"$HOME/.bitburner-bridge/venv/bin/python" tools/remote-api-bridge.py
-```
-
-Use `--init` once; it creates `~/.bitburner-bridge/config.json`. For later
-infrastructure updates, pull the Git repository locally and restart the bridge.
-
-In the game, open **Options → Remote API**, enter hostname `127.0.0.1`,
-port `12526` (default), turn off WSS, and connect. The bridge listens only on
-loopback. Reports default to `~/.bitburner-bridge/reports/`.
-
-The configuration controls port, polling interval, output directory and source
-server/file mappings. By default it reads only
-`/data/manager/ai-diagnostic.json` on `home`, every 60 seconds.
-
-**Optional private GitHub publication:** install and authenticate GitHub CLI
-(`gh auth login`), create an initialized **private** repository of your choice,
-then set `github_repo` in your local config to `"owner/private-repository"`.
-Restart the bridge. It refuses public/internal destinations and publishes only
-configured files, on change. Leave `github_repo` as `null` for local-only
-operation. Grant any external analysis tool access separately if desired.
-
-The updater, read-only bridge and private diagnostic handoff have been validated in a live
-Bitburner session.
-
-**Optional tutorial test environment:** the [browser workshop deployment profile](docs/REMOTE_API_TEST_ENV.md)
-uses a separate port and configuration, pinned GitHub source, explicit `--dry-run` / `--deploy`,
-read-back verification, backups and protection against overwriting edited scripts.
-It never executes scripts or installs solutions. The deployment mode is mock-tested;
-the browser connection has been confirmed, but full deployment regression testing is ongoing.
+See [infrastructure setup](INFRASTRUCTURE.md) for Windows/Linux/macOS commands,
+configuration, optional private diagnostics publishing, and validation status.
+The separate [browser workshop test profile](docs/REMOTE_API_TEST_ENV.md) has
+explicit deployment controls and protects learner-edited files.
 
 </details>
