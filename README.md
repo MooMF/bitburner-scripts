@@ -199,10 +199,10 @@ gate new tutorial lessons on observed capabilities or explicit opt-in. Never
 include personal paths, credentials, private repository names or generated
 telemetry in the public source.
 
-## Optional: read-only diagnostic bridge
+## Optional: Remote API bridge
 
 The bridge exports selected game files for external tooling or AI-assisted
-analysis. It does not run scripts or change the game. Generate a fresh report
+analysis. By default it is read-only and does not run scripts or change the game. Generate a fresh report
 with `run info-diagnostic.js` in the game; the bridge polls the existing file.
 
 Clone this repository locally (or use an existing checkout), and run the
@@ -245,7 +245,13 @@ Restart the bridge. It refuses public/internal destinations and publishes only
 configured files, on change. Leave `github_repo` as `null` for local-only
 operation. Grant any external analysis tool access separately if desired.
 
-The updater, bridge and private diagnostic handoff have been validated in a live
+The updater, read-only bridge and private diagnostic handoff have been validated in a live
 Bitburner session.
+
+**Optional tutorial test environment:** the [browser workshop deployment profile](docs/REMOTE_API_TEST_ENV.md)
+uses a separate port and configuration, pinned GitHub source, explicit `--dry-run` / `--deploy`,
+read-back verification, backups and protection against overwriting edited scripts.
+It never executes scripts or installs solutions. The deployment mode is mock-tested;
+live-browser integration remains to be verified.
 
 +MooMF
