@@ -1,7 +1,7 @@
 # Complete operational command reference (spoilers)
 
-**New to the game?** Start with the hands-on [README tutorial](../README.md) and
-`run help.js`. This page intentionally describes later systems; it is not a
+**New to programming?** Start with the separate [Bitburner Workshop](https://github.com/MooMF/bitburner-workshop).
+The installed suite's optional orientation is `run help.js`. This page intentionally describes later systems; it is not a
 checklist of things a new player should immediately do.
 
 ## Tutorial commands
