@@ -337,26 +337,19 @@ Generated state patterns are also ignored, including catalogue files, process st
 
 ## Development workflow
 
-```text
-1. Agree the improvement.
-2. Produce a complete drop-in/new file.
-3. Test it in live Bitburner.
-4. Sync the tested file into the local/repository source tree.
-5. Commit/push the tested version.
-```
+GitHub is authoritative source; Bitburner is the live test environment.
+The optional local checkout hosts infrastructure, not a separate source of truth.
 
-Local repository:
+1. Commit reviewed changes to the repository.
+2. Preview the deployment with `run update.js --dry`.
+3. Install with `run update.js` and redeploy if required.
+4. Validate in the game and generate current diagnostics.
+5. Fix any issues in the repository and repeat.
 
-```text
-C:\Users\Jim\Documents\bitburnerScripts
-```
-
-Remote repository:
-
-```text
-MooMF/bitburner-scripts
-```
-
+See [README.md](README.md#install-and-update-game-scripts) for bootstrapping the
+updater and [the optional bridge](README.md#optional-read-only-diagnostic-bridge)
+for external tooling. Each clone can use its own local configuration and private
+telemetry destination.
 
 ## Extended operations (post-v2.4)
 
