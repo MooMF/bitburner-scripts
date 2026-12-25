@@ -10,6 +10,12 @@ const INTRO="Purchased-server capacity changes require deployment and reassignme
 const SCRIPTS=[
   {
     "file": "buy-servers.js",
+    "purpose": "Preview a purchase/upgrade plan without spending",
+    "command": "run buy-servers.js 0.4 pserv- true",
+    "effect": "dry-run"
+  },
+  {
+    "file": "buy-servers.js",
     "purpose": "Purchase/upgrade managed servers; ratio is fraction of cash",
     "command": "run buy-servers.js 0.4",
     "effect": "spends money"
@@ -23,7 +29,7 @@ const SCRIPTS=[
   {
     "file": "assign-targets.js",
     "purpose": "Place target managers on available hosts",
-    "command": "run assign-targets.js 1 2",
+    "command": "run assign-targets.js 1 4 false true 128 8",
     "effect": "starts process managers"
   },
   {
