@@ -1,4 +1,6 @@
-# Operator quick start — v2.4 family and current additions
+# Operator quick start — suite v3.0
+
+The filename is retained for existing bookmarks and links.
 
 **Contains spoilers.** New players should follow the [README tutorial](README.md)
 and `run help.js` instead. This is an operating guide for the installed full suite.
