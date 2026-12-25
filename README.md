@@ -46,21 +46,98 @@ Bitburner_Script_Suite_v2_4_Manual.txt
 
 ## Development approach
 
-The live Bitburner environment is used as the test environment.
+GitHub is the source of truth. Bitburner is the live integration/test environment,
+and the local checkout hosts optional infrastructure. Commit source changes,
+deploy them into the game, then validate using diagnostics. A main-branch commit
+may still need live-game validation.
 
-The normal workflow is:
+| Location | Responsibility |
+|---|---|
+| `bitburnerFiles/` | JavaScript installed in Bitburner |
+| `tools/` | Optional local infrastructure, not installed in the game |
+| Local or private storage | Generated reports, configuration and runtime state |
+
+**Contributor convention:** keep the project generic and usable by any player or
+clone. Expose environment-specific choices through configuration, document
+dependencies, commands, defaults and testing status, and never include personal
+machine paths, credentials, private repository names or telemetry in public
+source. Generated game data is excluded through `.gitignore`.
+
+## Install and update game scripts
+
+On `home` in Bitburner's terminal:
 
 ```text
-design/change
-    -> produce complete drop-in script
-    -> test in Bitburner
-    -> sync tested source to repository
-    -> commit
+wget https://raw.githubusercontent.com/MooMF/bitburner-scripts/main/bitburnerFiles/update.js update.js
+run update.js --dry
+run update.js
 ```
 
-Git is therefore intended to represent tested working source rather than generated runtime state.
+The updater downloads this upstream repository's tracked JavaScript from a fixed
+commit, checks Git blob hashes, installs changed/new files and retains a local
+backup. It leaves runtime data and unrelated scripts alone. For forks, review
+the repository setting in `update.js` before using it.
 
-Generated Bitburner data such as catalogues, diagnostics, copied remote scripts, and other runtime artefacts are excluded through `.gitignore`.
+For future updates use `run update.js`; use `run update.js --rollback` to restore
+the previous local scripts (Git history stays unchanged).
+
+Start or redeploy the framework when ready:
+
+```text
+run startup.js true false
+run help-network.js
+```
+
+No game restart is required for new files.
+
+## Optional: read-only diagnostic bridge
+
+The bridge exports selected game files for external tooling or AI-assisted
+analysis. It does not run scripts or change the game. Generate a fresh report
+with `run info-diagnostic.js` in the game; the bridge polls the existing file.
+
+Clone this repository locally (or use an existing checkout), and run the
+following from its root. Use a dedicated Python virtual environment to avoid
+dependency conflicts (Python 3.10+).
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv "$HOME/.bitburner-bridge/venv"
+& "$HOME/.bitburner-bridge/venv/Scripts/python.exe" -m pip install "websockets>=15,<17"
+& "$HOME/.bitburner-bridge/venv/Scripts/python.exe" tools/remote-api-bridge.py --init
+& "$HOME/.bitburner-bridge/venv/Scripts/python.exe" tools/remote-api-bridge.py
+```
+
+**Linux/macOS:**
+
+```sh
+python3 -m venv "$HOME/.bitburner-bridge/venv"
+"$HOME/.bitburner-bridge/venv/bin/python" -m pip install "websockets>=15,<17"
+"$HOME/.bitburner-bridge/venv/bin/python" tools/remote-api-bridge.py --init
+"$HOME/.bitburner-bridge/venv/bin/python" tools/remote-api-bridge.py
+```
+
+Use `--init` once; it creates `~/.bitburner-bridge/config.json`. For later
+infrastructure updates, pull the Git repository locally and restart the bridge.
+
+In the game, open **Options → Remote API**, enter hostname `127.0.0.1`,
+port `12526` (default), turn off WSS, and connect. The bridge listens only on
+loopback. Reports default to `~/.bitburner-bridge/reports/`.
+
+The configuration controls port, polling interval, output directory and source
+server/file mappings. By default it reads only
+`/data/manager/ai-diagnostic.json` on `home`, every 60 seconds.
+
+**Optional private GitHub publication:** install and authenticate GitHub CLI
+(`gh auth login`), create an initialized **private** repository of your choice,
+then set `github_repo` in your local config to `"owner/private-repository"`.
+Restart the bridge. It refuses public/internal destinations and publishes only
+configured files, on change. Leave `github_repo` as `null` for local-only
+operation. Grant any external analysis tool access separately if desired.
+
+The updater, bridge and private diagnostic handoff have been validated in a live
+Bitburner session.
 
 ## What this repository is
 
