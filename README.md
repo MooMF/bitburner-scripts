@@ -1,153 +1,25 @@
-# Bitburner Scripts — learn by doing
+# Bitburner Scripts
 
-**Suite v3.0** · [Release notes and migration guide](docs/releases/v3.0.md)
+**Learning to program? Start with [Bitburner Workshop](https://github.com/MooMF/bitburner-workshop)** — a separate, spoiler-light collection of practical investigations, progressive hints and optional worked explanations. No programming experience is assumed.
 
-Bitburner is a programming game, and this repository is an ongoing experiment in
-learning software engineering through it. Start with your own small programs;
-build on them as you learn, and use the maintained automation only when you
-understand what it is doing.
-
-I wrote the original bare-bones scripts and then collaborated with an AI to
-iterate on them. This is not intended to be perfect code or a demonstration of
-my programming skill. Please experiment, critique it and improve it.
-
-**Spoiler policy:** this page covers the basics. The in-game tutorial reveals
-lessons as their prerequisites become available. The full source and operational
-reference necessarily contain later-game information; explore them by choice.
-
-## Looking for hands-on challenges?
-
-The independent [Bitburner Workshop](https://github.com/MooMF/bitburner-workshop)
-turns real problems encountered while developing this suite into small, runnable
-investigations. Its deliberately imperfect scripts contain observable bugs or
-inefficiencies, with success criteria and progressive hints. Start there if you
-want to discover the fixes yourself. This repository remains the evolving
-operational reference; workshop example fixes are separate from the in-game
-updater and linked only from the workshop's spoiler section.
-
-## 1. Your first program
-
-In the game's Terminal on `home`, type:
-
-```text
-nano tutorial-first.js
-```
-
-In the script editor, paste:
-
-```js
-export async function main(ns) {
-    const name = String(ns.args[0] ?? "world");
-    ns.tprint("Hello, " + name);
-}
-```
-
-Save the file, return to the Terminal and try:
-
-```text
-run tutorial-first.js
-run tutorial-first.js Ada
-```
-
-What changed? Try editing the message. You have just used a function, a variable,
-an argument and output.
-
-## 2. Inspect a target and write a loop
-
-Use `scan` on home to discover nearby machines. Connect to a nearby money server
-and use `analyze` to inspect its requirements. Choose one with no required open
-ports and a hacking level you meet, use `nuke` to gain access, then return to
-`home`. Root access and hacking level are separate requirements.
-
-Create another file: `nano tutorial-worker.js`. Paste:
-
-```js
-export async function main(ns) {
-    const target = String(ns.args[0] ?? "");
-    if (!target || !ns.serverExists(target) || !ns.hasRootAccess(target) ||
-        ns.getHackingLevel() < ns.getServerRequiredHackingLevel(target) ||
-        ns.getServerMaxMoney(target) <= 0) {
-        ns.tprint("Choose a rooted, hackable money server.");
-        return;
-    }
-
-    const min = ns.getServerMinSecurityLevel(target);
-    const max = ns.getServerMaxMoney(target);
-
-    while (true) {
-        if (ns.getServerSecurityLevel(target) > min + 5) await ns.weaken(target);
-        else if (ns.getServerMoneyAvailable(target) < max * 0.75) await ns.grow(target);
-        else await ns.hack(target);
-    }
-}
-```
-
-Save and return to the Terminal:
-
-```text
-run tutorial-worker.js <target>
-ps
-```
-
-Replace `<target>` with the actual server you inspected. Use the script log to
-see how the three decisions change its state. Try changing one threshold.
-Stop your worker with `kill <pid>`, replacing the placeholder with its process ID,
-before moving to managed deployment.
-
-This is deliberately simple, not a profit-maximising solution.
-
-## 3. Continue with the in-game tutorial
-
-Download only the tutorial entry point (no need to install the full suite yet):
-
-```text
-home
-wget https://raw.githubusercontent.com/MooMF/bitburner-scripts/main/bitburnerFiles/help.js help.js
-run help.js
-```
-
-`help.js` is self-contained. It lists currently available lessons and recommends
-the next unfinished exercise. After completing an exercise, mark it off yourself:
-
-```text
-run help.js --done hello
-run help.js --done access
-run help.js --done worker
-run help.js
-```
-
-Only mark the exercises you've done. Read any available lesson using the ID
-shown by `run help.js`:
-
-```text
-run help.js --lesson <id>
-```
-
-To receive an in-game notification when a new lesson becomes available:
-
-```text
-run help.js --watch
-```
-
-This optional process checks every 30 seconds, remembers milestones and does not
-perform gameplay actions. The first run establishes a quiet baseline; later
-new unlocks generate a toast and terminal message. It uses some home RAM.
-Stop it by PID, or restart it after an augmentation/reload if necessary.
-Set `--interval 60` for less frequent checks. Learning completion is
-self-assessed; game capabilities are detected separately. Progress is stored
-in `/data/tutorial/progress.json` on home, not in Git.
-
-When you encounter the deployment lesson, the tutorial will guide you from
-individual scripts to the maintained framework. Advanced operational commands
-are not required to complete the learning exercises.
-
-## Optional: full framework and reference (contains spoilers)
+This repository contains the evolving operational script suite for [Bitburner](https://github.com/bitburner-official/bitburner-src). **Everything below may contain gameplay spoilers.** You do not need this suite to complete the Workshop.
 
 <details>
-<summary>Reveal installation, update and operator commands</summary>
+<summary><strong>Reveal operational suite documentation (spoilers)</strong></summary>
 
-Suite v3.0 builds on the Version 2.4 core, with additional operations under
-active validation. It can be installed independently of the tutorial.
+## Suite v3.0
+
+[Release notes and migration guide](docs/releases/v3.0.md) · [Operator quick start](STARTUP_v2_4.md) · [Command reference](docs/HELP_COMMANDS.md)
+
+The suite is a collection of Netscript tools for coordinating workloads, managing
+available game resources, monitoring progress and inspecting game state. It
+started as a small set of scripts and has evolved through playing, measuring,
+debugging and AI-assisted development. It remains a work in progress, not a
+complete or optimal solution to the game.
+
+## Install or update
+
+From the game's Terminal on `home`:
 
 ```text
 home
@@ -156,53 +28,85 @@ run update.js --dry
 run update.js
 ```
 
-The updater pulls this upstream repository's tracked JavaScript from a fixed
-commit, verifies Git blob hashes and replaces only changed/new scripts. It
-backs up local originals, preserves runtime data and leaves unrelated scripts
-alone. It neither executes the downloaded scripts nor restarts the game.
+The updater resolves a GitHub commit, verifies Git blob hashes, installs only
+changed/new tracked JavaScript under `bitburnerFiles/` and backs up replaced
+files. It does not execute scripts, remove unrelated files, or overwrite game
+runtime data.
 
-For subsequent updates use `run update.js`; `run update.js --rollback` restores
-the previous local scripts without altering Git history. Forks should review
-the upstream repository setting in the updater and tutorial before use.
+For future updates, run `update.js --dry` to preview and `update.js` to install
+(in the Terminal use `run update.js --dry` and `run update.js`).
+If necessary, `run update.js --rollback` restores the last local update.
+No game restart is required. Existing running workers are not redeployed
+automatically.
 
-Once you're ready for the full framework, consult the
-[current operator quick start](STARTUP_v2_4.md) and
-[complete command reference](docs/HELP_COMMANDS.md), or deliberately opt in:
+## Operate the suite
+
+To clean and redeploy managed workloads, without purchasing servers:
 
 ```text
-run help.js --all
+run startup.js true false
 ```
 
-The [historical v2.4 architecture manual](Bitburner_Script_Suite_v2_4_Manual.txt)
-and [dependency diagram](docs/SCRIPT_DEPENDENCIES.md) describe the internals;
-consult the current command reference for changed interfaces.
+This replaces managed processes and enables the default spare-RAM sharing
+manager. Read the [operator quick start](STARTUP_v2_4.md) for configurable
+arguments and effects before running it.
 
-</details>
+Monitor and inspect:
 
-## Development approach
+```text
+run check-infection.js
+run info-diagnostic.js
+```
 
-GitHub is the source of truth. Bitburner is the live integration/test environment,
-and the local checkout hosts optional infrastructure. Commit source changes,
-deploy into the game and validate using diagnostics. A main-branch commit may
-still need live-game validation.
+The management console provides runtime status. The diagnostic script writes a
+JSON report under `/data/manager/` for inspection or optional external export.
+See the [complete command reference](docs/HELP_COMMANDS.md) for subject-specific
+help scripts, read-only reports and optional operations. Review each command's
+effect before running it; some deliberately spend resources or interrupt work.
+
+The existing in-game `help.js` remains available as a capability-aware suite
+orientation and learning index. Run `help.js --all` (via the Terminal's
+`run help.js --all`) only if you want to reveal all subjects. Optional milestone
+notifications use `run help.js --watch`. The separate Workshop is the default
+starting point for learning programming.
+
+## Documentation and repository layout
 
 | Location | Responsibility |
 |---|---|
-| `bitburnerFiles/` | JavaScript installed in Bitburner |
-| `tools/` | Optional local infrastructure, not installed in the game |
-| Local or private storage | Generated reports, configuration and runtime state |
+| [`bitburnerFiles/`](bitburnerFiles/) | Executable in-game scripts |
+| [`STARTUP_v2_4.md`](STARTUP_v2_4.md) | Current operational quick start; filename retained for compatibility |
+| [`docs/HELP_COMMANDS.md`](docs/HELP_COMMANDS.md) | Full command reference and topic help |
+| [`docs/SCRIPT_DEPENDENCIES.md`](docs/SCRIPT_DEPENDENCIES.md) | Script architecture and dependency diagram |
+| [`docs/releases/`](docs/releases/) | Release notes |
+| [`tools/`](tools/) | Optional local infrastructure and tests |
+| [`workshop-solutions/`](workshop-solutions/) | **Workshop answer spoilers:** isolated reference fixes and explanations, never installed by the normal updater |
 
-**Contributor convention:** keep the project generic, configuration-driven and
-self-explaining. Document dependencies, defaults, usage and testing status.
-Keep beginner guidance spoiler-light; separate optional advanced references and
-gate new tutorial lessons on observed capabilities or explicit opt-in. Never
-include personal paths, credentials, private repository names or generated
-telemetry in the public source.
+The [v2.4 architecture manual](Bitburner_Script_Suite_v2_4_Manual.txt) is retained
+for historical context; use the current command reference for changed interfaces.
+
+## Development approach
+
+GitHub is the source of truth. The game is the integration-test environment;
+the local checkout supplies optional infrastructure. Commit reviewed changes,
+deploy, verify in the game and iterate. A main-branch commit may still need
+live-game validation.
+
+Keep scripts generic, configuration-driven and self-explaining. Document
+dependencies, defaults, command effects and validation status. Keep credentials,
+personal paths, private repository names, generated reports and game state
+out of the public repository.
+
+Real bugs and inefficiencies encountered during development can become
+standalone exercises in the independent Workshop. Keep those investigations
+and hints there; store worked answers separately under
+`workshop-solutions/`.
 
 ## Optional: Remote API bridge
 
 The bridge exports selected game files for external tooling or AI-assisted
-analysis. By default it is read-only and does not run scripts or change the game. Generate a fresh report
+analysis. By default it is read-only and does not run scripts or change the game.
+Generate a fresh report
 with `run info-diagnostic.js` in the game; the bridge polls the existing file.
 
 Clone this repository locally (or use an existing checkout), and run the
@@ -252,6 +156,6 @@ Bitburner session.
 uses a separate port and configuration, pinned GitHub source, explicit `--dry-run` / `--deploy`,
 read-back verification, backups and protection against overwriting edited scripts.
 It never executes scripts or installs solutions. The deployment mode is mock-tested;
-live-browser integration remains to be verified.
+the browser connection has been confirmed, but full deployment regression testing is ongoing.
 
-+MooMF
+</details>
