@@ -2,8 +2,8 @@
 
 The filename is retained for existing bookmarks and links.
 
-**Contains spoilers.** New players should follow the [README tutorial](README.md)
-and `run help.js` instead. This is an operating guide for the installed full suite.
+**Contains spoilers.** New learners should start with [Bitburner Workshop](https://github.com/MooMF/bitburner-workshop).
+This is an operating guide for the installed full suite; `run help.js` is an optional orientation.
 See [complete command reference](docs/HELP_COMMANDS.md) for topic help, effects
 and optional systems. The older architecture manual is historical.
 
@@ -90,7 +90,7 @@ run info-diagnostic.js
 ```
 
 This writes `/data/manager/ai-diagnostic.json`. The optional bridge described in
-[README](README.md#optional-read-only-diagnostic-bridge) exports a configured
+[README](README.md#optional-remote-api-bridge) exports a configured
 snapshot; rerun the diagnostic when you want fresh data.
 
 ## Purchased/cloud servers
@@ -185,4 +185,4 @@ GitHub is authoritative; the game is a live integration test environment,
 and the local checkout hosts infrastructure. Commit reviewed changes, install
 with the updater, then validate and iterate. Do not commit personal config,
 generated game state, or private telemetry. See [README](README.md) for the
-tutorial and contributor policy.
+operational suite and contributor policy.
