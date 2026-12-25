@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Bitburner Remote API bridge (Python 3.10+).
+"""Bitburner Remote API bridge (Python 3.10+; read-only by default).
 
 Install: create a dedicated Python virtual environment and install
          "websockets>=15,<17" inside it (see README.md, optional bridge).
@@ -9,7 +9,8 @@ Game:    Options > Remote API > hostname 127.0.0.1, configured port > Connect
 
 Config lives outside the source checkout by default. Change its sources list
 to export any approved game text/JSON files. The bridge reads existing files;
-it does not launch scripts or change the game.
+it does not launch scripts or change the game unless explicitly started with
+--deploy. See the README for the separate workshop test profile.
 
 To opt in to cloud access, create an INITIALIZED private GitHub repository,
 install GitHub CLI and authenticate locally (gh auth login), then set
@@ -27,6 +28,8 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
+from urllib.parse import quote
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
@@ -60,8 +63,8 @@ def read_config(path):
     if type(interval) is not int or interval < 10:
         raise ValueError("interval_seconds must be an integer of at least 10.")
     sources = cfg.get("sources")
-    if not isinstance(sources, list) or not sources:
-        raise ValueError("Configure at least one source.")
+    if not isinstance(sources, list):
+        raise ValueError("sources must be a list.")
     names = set()
     for source in sources:
         if not isinstance(source, dict):
@@ -85,7 +88,46 @@ def read_config(path):
     output = cfg.get("output_directory", "reports")
     if not isinstance(output, str) or not output:
         raise ValueError("output_directory must be a path.")
-    return port, interval, (path.parent / Path(output).expanduser()).resolve(), repo, sources
+    deployment = cfg.get("deployment")
+    origins = cfg.get("allowed_origins")
+    if origins is not None and (not isinstance(origins, list) or not origins or
+                                any(not isinstance(x, str) or not x or x == "*" for x in origins)):
+        raise ValueError("allowed_origins must contain explicit WebSocket origins.")
+    if deployment is not None:
+        validate_deployment(deployment)
+        if names & {"deployment-state.json", "deployment-backups"}:
+            raise ValueError("Report names conflict with deployment state or backups.")
+        if not origins:
+            raise ValueError("Deployment requires explicit allowed_origins.")
+    if not sources and deployment is None:
+        raise ValueError("Configure at least one source or a deployment.")
+    if not sources and repo:
+        raise ValueError("Private publication requires report sources.")
+    return port, interval, (path.parent / Path(output).expanduser()).resolve(), repo, sources, deployment, origins
+
+
+def validate_deployment(cfg):
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("repository"), str) or not REPO.fullmatch(cfg["repository"]):
+        raise ValueError("deployment.repository must be owner/repository.")
+    ref = cfg.get("ref", "main")
+    if not isinstance(ref, str) or not ref or len(ref) > 200:
+        raise ValueError("deployment.ref must be a branch, tag or commit.")
+    files = cfg.get("files")
+    if not isinstance(files, list) or not files or len(files) > 200:
+        raise ValueError("deployment.files must contain 1 to 200 explicit mappings.")
+    targets = set()
+    for entry in files:
+        if not isinstance(entry, dict):
+            raise ValueError("Each deployment mapping must be an object.")
+        source, target = entry.get("source"), entry.get("target")
+        if (not isinstance(source, str) or any(not NAME.fullmatch(part) or part in (".", "..") for part in source.split("/"))
+                or not source.endswith(".js")):
+            raise ValueError("Deployment sources must be repository JavaScript paths.")
+        if (not isinstance(target, str) or not NAME.fullmatch(target) or not target.endswith(".js")
+                or target.lower() in targets or re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])", target.split(".")[0])):
+            raise ValueError("Deployment targets must be unique simple JavaScript filenames.")
+        targets.add(target.lower())
+
 
 
 def git_blob_sha(content):
@@ -148,22 +190,102 @@ class RemoteAPI:
         self.socket = socket
         self.request_id = 0
 
-    async def get_file(self, server, filename):
+    async def request(self, method, params):
         self.request_id += 1
-        request = {
-            "jsonrpc": "2.0", "id": self.request_id, "method": "getFile",
-            "params": {"server": server, "filename": filename},
-        }
+        request = {"jsonrpc": "2.0", "id": self.request_id, "method": method, "params": params}
         await self.socket.send(json.dumps(request))
         response = json.loads(await asyncio.wait_for(self.socket.recv(), timeout=20))
         if not isinstance(response, dict) or response.get("id") != self.request_id:
             raise RuntimeError("Unexpected Remote API response.")
         if "error" in response:
-            raise RuntimeError("Game did not return this file: " + filename)
-        result = response.get("result")
+            raise RuntimeError("Game rejected " + method + " for " + str(params.get("filename", params.get("server"))))
+        return response.get("result")
+
+    async def get_file(self, server, filename):
+        result = await self.request("getFile", {"server": server, "filename": filename})
         if not isinstance(result, str):
             raise RuntimeError("Invalid file content.")
         return result
+
+    async def list_files(self):
+        result = await self.request("getFileNames", {"server": "home"})
+        if not isinstance(result, list) or any(not isinstance(x, str) for x in result):
+            raise RuntimeError("Invalid file listing.")
+        # Bitburner may report absolute filenames; deployment targets are root files.
+        return {name.removeprefix("/"): name for name in result}
+
+    async def push_file(self, filename, content):
+        result = await self.request("pushFile", {"server": "home", "filename": filename, "content": content})
+        if result != "OK":
+            raise RuntimeError("Game did not acknowledge deployment.")
+
+
+def fetch_deployment(cfg):
+    base = "repos/" + cfg["repository"]
+    commit = gh_api(base + "/commits/" + quote(cfg.get("ref", "main"), safe="")).get("sha")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise RuntimeError("Could not resolve deployment to a commit.")
+    files = []
+    for entry in cfg["files"]:
+        meta = gh_api(base + "/contents/" + quote(entry["source"], safe="/") + "?ref=" + commit)
+        if meta.get("type") != "file" or meta.get("encoding") != "base64":
+            raise RuntimeError("Expected a regular, base64-encoded source file.")
+        data = base64.b64decode("".join(meta["content"].split()), validate=True)
+        if len(data) > 1024 * 1024 or git_blob_sha(data) != meta.get("sha"):
+            raise RuntimeError("Source hash/size validation failed: " + entry["source"])
+        files.append((entry["target"], data.decode("utf-8")))
+    return commit, files
+
+
+async def deploy_files(api, cfg, output, action):
+    commit, files = await asyncio.to_thread(fetch_deployment, cfg)
+    print("Deployment source: " + cfg["repository"] + " @ " + commit, flush=True)
+    state_path = output / "deployment-state.json"
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+    if not isinstance(state, dict) or any(not isinstance(k, str) or not isinstance(v, str) or
+                                          not re.fullmatch(r"[0-9a-f]{40}", v) for k, v in state.items()):
+        raise RuntimeError("Invalid deployment state; refusing to write.")
+    # Preflight all files first; distinguish a missing file from a failed getFile.
+    listing = await api.list_files()
+    plans = []
+    for target, desired in files:
+        current = await api.get_file("home", listing[target]) if target in listing else None
+        key = cfg["repository"] + ":" + target
+        digest = git_blob_sha(desired.encode("utf-8"))
+        current_hash = git_blob_sha(current.encode("utf-8")) if current is not None else None
+        if current == desired:
+            status = "CURRENT"
+        elif current is None:
+            status = "NEW"
+        elif state.get(key) == current_hash:
+            status = "UPDATE"
+        else:
+            status = "PROTECTED"
+        plans.append((status, key, target, current, desired, digest))
+        print(f"{status:9} {target}", flush=True)
+    if action == "dry-run":
+        print("Dry run only: no game files or deployment state written.", flush=True)
+        return
+    backup = output / "deployment-backups" / str(time.time_ns())
+    for status, key, target, current, desired, digest in plans:
+        if status == "PROTECTED":
+            continue
+        if status in ("NEW", "UPDATE"):
+            # Recheck before each write; Remote API has no compare-and-swap.
+            latest = await api.list_files()
+            observed = await api.get_file("home", latest[target]) if target in latest else None
+            if observed != current:
+                print("PROTECTED " + target + " changed after preflight", flush=True)
+                continue
+            if current is not None:
+                atomic_write(backup / target, current.encode("utf-8"))
+            await api.push_file(target, desired)
+            latest = await api.list_files()
+            if target not in latest or await api.get_file("home", latest[target]) != desired:
+                raise RuntimeError("Deployment read-back verification failed: " + target)
+        state[key] = digest
+        atomic_write(state_path, (json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    print("Deployment completed; protected files left untouched. No scripts started.", flush=True)
 
 
 async def read_source(api, source):
@@ -173,8 +295,9 @@ async def read_source(api, source):
     return text.encode("utf-8")
 
 
-async def run_bridge(port, interval, output, repo, sources):
+async def run_bridge(port, interval, output, repo, sources, deployment=None, origins=None, action=None):
     connected = False
+    deployment_attempted = False
     published = {}
     if repo:
         # Fail before accepting a game connection if configured destination isn't private.
@@ -183,7 +306,7 @@ async def run_bridge(port, interval, output, repo, sources):
             raise RuntimeError("Publishing refused: repository must be private.")
 
     async def handle(socket):
-        nonlocal connected
+        nonlocal connected, deployment_attempted
         if connected:
             await socket.close(code=1013, reason="Already connected")
             return
@@ -191,6 +314,14 @@ async def run_bridge(port, interval, output, repo, sources):
         print("Game connected.", flush=True)
         api = RemoteAPI(socket)
         try:
+            if action and not deployment_attempted:
+                deployment_attempted = True
+                try:
+                    await deploy_files(api, deployment, output, action)
+                except (ConnectionClosed, asyncio.TimeoutError):
+                    raise
+                except Exception as error:
+                    print("Deployment failed; restart to retry: " + str(error), flush=True)
             while True:
                 for source in sources:
                     name = source["name"]
@@ -228,9 +359,10 @@ async def run_bridge(port, interval, output, repo, sources):
             connected = False
             print("Game disconnected.", flush=True)
 
-    async with serve(handle, "127.0.0.1", port, max_size=16 * 1024 * 1024):
+    async with serve(handle, "127.0.0.1", port, max_size=16 * 1024 * 1024, origins=origins):
         print(f"Listening on 127.0.0.1:{port}; output: {output}", flush=True)
         print("Private GitHub publishing: " + (repo or "disabled"), flush=True)
+        print("Deployment: " + (action or "disabled"), flush=True)
         await asyncio.Future()
 
 
@@ -238,10 +370,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Path to external JSON configuration")
     parser.add_argument("--init", action="store_true", help="Create starter configuration and exit")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--dry-run", action="store_true", help="Preview configured deployment on next connection")
+    modes.add_argument("--deploy", action="store_true", help="Deploy configured files once on next connection")
     args = parser.parse_args()
     path = args.config.expanduser().resolve()
     try:
         if args.init:
+            if args.dry_run or args.deploy:
+                parser.error("--init cannot be combined with deployment modes.")
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("x", encoding="utf-8") as stream:
                 json.dump(DEFAULTS, stream, indent=2)
@@ -250,7 +387,11 @@ def main():
             return
         if not path.is_file():
             parser.error("Config not found. Run with --init first.")
-        asyncio.run(run_bridge(*read_config(path)))
+        config = read_config(path)
+        action = "dry-run" if args.dry_run else "deploy" if args.deploy else None
+        if action and config[5] is None:
+            parser.error("Configure deployment before using --dry-run or --deploy.")
+        asyncio.run(run_bridge(*config, action=action))
     except KeyboardInterrupt:
         pass
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
